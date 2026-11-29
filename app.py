@@ -133,7 +133,7 @@ def login():
 
     # Success: create session
     session["user_id"] = user["id"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 @app.route("/terms")
@@ -158,7 +158,37 @@ def logout():
 
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    if not g.user:
+        return redirect(url_for("login"))
+
+    # Hardcoded data based on seed_db()
+    transactions = [
+        {"date": "2026-11-25", "description": "Weekend lunch and snacks", "category": "Food", "category_lower": "food", "amount": "1,500"},
+        {"date": "2026-11-21", "description": "Miscellaneous expenses", "category": "Other", "category_lower": "other", "amount": "950"},
+        {"date": "2026-11-17", "description": "Clothing and accessories", "category": "Shopping", "category_lower": "shopping", "amount": "2,800"},
+        {"date": "2026-11-14", "description": "Movie and streaming", "category": "Entertainment", "category_lower": "entertainment", "amount": "1,200"},
+        {"date": "2026-11-11", "description": "Metro and fuel", "category": "Transport", "category_lower": "transport", "amount": "1,800"},
+        {"date": "2026-11-08", "description": "Pharmacy and checkup", "category": "Health", "category_lower": "health", "amount": "2,050"},
+        {"date": "2026-11-05", "description": "Groceries and dining out", "category": "Food", "category_lower": "food", "amount": "3,200"},
+        {"date": "2026-11-02", "description": "Electricity and water bill", "category": "Bills", "category_lower": "bills", "amount": "4,500"},
+    ]
+
+    categories = [
+        {"name": "Bills", "name_lower": "bills", "amount": "4,500", "pct": 72},
+        {"name": "Food", "name_lower": "food", "amount": "4,700", "pct": 52},
+        {"name": "Health", "name_lower": "health", "amount": "2,050", "pct": 33},
+        {"name": "Transport", "name_lower": "transport", "amount": "1,800", "pct": 28},
+        {"name": "Entertainment", "name_lower": "entertainment", "amount": "1,200", "pct": 18},
+        {"name": "Shopping", "name_lower": "shopping", "amount": "2,800", "pct": 42},
+        {"name": "Other", "name_lower": "other", "amount": "950", "pct": 15},
+    ]
+
+    member_since = "November 2026"
+
+    return render_template("profile.html",
+                           transactions=transactions,
+                           categories=categories,
+                           member_since=member_since)
 
 
 @app.route("/expenses/add")

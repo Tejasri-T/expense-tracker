@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+    <div class="profile-container">
+
+        <!-- User Info Card -->
+        <div class="auth-card profile-card">
+            <div class="profile-header">
+                <div class="avatar">DU</div>
+                <div class="profile-info">
+                    <h2 class="profile-name">Demo User</h2>
+                    <p class="profile-email">demo@spendly.com</p>
+                    <p class="profile-meta">Member since {{ member_since }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Stats Row -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <p class="stat-label">Total Spent</p>
+                <p class="stat-value">₹18,000</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Transactions</p>
+                <p class="stat-value">8</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Top Category</p>
+                <p class="stat-value">Food <span class="badge badge-food">₹4,700</span></p>
+            </div>
+        </div>
+
+        <!-- Transaction History Table -->
+        <div class="auth-card profile-card">
+            <h3 class="section-title">Recent Transactions</h3>
+            <div class="table-wrapper">
+                <table class="transactions-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in transactions %}
+                        <tr>
+                            <td>{{ tx.date }}</td>
+                            <td>{{ tx.description }}</td>
+                            <td><span class="badge badge-{{ tx.category_lower }}">{{ tx.category }}</span></td>
+                            <td class="text-right">₹{{ tx.amount }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div class="auth-card profile-card">
+            <h3 class="section-title">Spending by Category</h3>
+            <div class="category-breakdown">
+                {% for cat in categories %}
+                <div class="mock-bar-row">
+                    <span class="mock-cat">{{ cat.name }}</span>
+                    <div class="mock-bar-track">
+                        <div class="mock-bar badge-{{ cat.name_lower }}" style="width: {{ cat.pct }}%"></div>
+                    </div>
+                    <span class="mock-amt">₹{{ cat.amount }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</section>
+
+{% endblock %}
