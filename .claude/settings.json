@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Agent", "Artifact", "ArtifactComments", "ArtifactData",
+      "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
+      "DesignSync", "Edit", "EnterPlanMode", "EnterWorktree",
+      "ExitPlanMode", "ExitWorktree", "Glob", "Grep", "ListAgents",
+      "Monitor", "NotebookEdit", "PowerShell", "PushNotification",
+      "Read", "ReportFindings", "ScheduleWakeup", "SendMessage",
+      "Skill", "TaskStop", "ToolSearch", "WebFetch", "WebSearch",
+      "Workflow", "Write"
+    ]
+  }
+}
