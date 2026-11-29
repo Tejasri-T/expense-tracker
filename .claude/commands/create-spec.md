@@ -32,7 +32,7 @@ From $ARGUMENTS extract:
 4. `branch_name` — format: `feature/<feature_slug>`
    - Example: `feature/registration`
 
-If you cannot infer these from $ARGUMENTS, ask the user
+(IMPORTANT) If you cannot infer these from $ARGUMENTS, ask the user
 to clarify before proceeding.
 
 ## Step 3 — Check branch name is not taken
