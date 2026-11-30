@@ -1,7 +1,8 @@
 {
   "permissions": {
+    "defaultMode": "acceptEdits",
     "allow": [
-      "Agent", "Artifact", "ArtifactComments", "ArtifactData",
+      "Agent", "Agent(Explore)", "Artifact", "ArtifactComments", "ArtifactData",
       "AskUserQuestion", "Bash", "CronCreate", "CronDelete", "CronList",
       "DesignSync", "Edit", "EnterPlanMode", "EnterWorktree",
       "ExitPlanMode", "ExitWorktree", "Glob", "Grep", "ListAgents",
@@ -9,6 +10,13 @@
       "Read", "ReportFindings", "ScheduleWakeup", "SendMessage",
       "Skill", "TaskStop", "ToolSearch", "WebFetch", "WebSearch",
       "Workflow", "Write"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Read(.env)",
+      "Read(**/.env*)"
     ]
+
   }
 }
