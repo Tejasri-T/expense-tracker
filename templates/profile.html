@@ -35,50 +35,251 @@
             </div>
         </div>
 
-        <!-- Transaction History Table -->
+        <!-- Filter Bar -->
         <div class="auth-card profile-card">
-            <h3 class="section-title">Recent Transactions</h3>
-            <div class="table-wrapper">
-                <table class="transactions-table">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Description</th>
-                            <th>Category</th>
-                            <th class="text-right">Amount</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for tx in transactions %}
-                        <tr>
-                            <td>{{ tx.date }}</td>
-                            <td>{{ tx.description }}</td>
-                            <td><span class="badge badge-{{ tx.category_lower }}">{{ tx.category }}</span></td>
-                            <td class="text-right">₹{{ tx.amount }}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+            <h3 class="section-title">Filters</h3>
+            <form id="filter-form" class="filter-bar" method="GET" action="{{ url_for('profile') }}">
+                <input type="hidden" name="preset" id="filter-preset" value="">
+
+                <!-- Preset Buttons + Custom Date Range on same line -->
+                <div class="filter-row" role="group" aria-label="Date range filters">
+                    <div class="filter-presets">
+                        <button type="button" class="filter-btn {% if active_preset == 'all_time' or (not active_preset and not filter_start_date and not filter_end_date) %}active{% endif %}"
+                                data-preset="all_time" aria-pressed="{% if active_preset == 'all_time' or (not active_preset and not filter_start_date and not filter_end_date) %}true{% else %}false{% endif %}">
+                            All Time
+                        </button>
+                        <button type="button" class="filter-btn {% if active_preset == 'this_month' %}active{% endif %}"
+                                data-preset="this_month" aria-pressed="{% if active_preset == 'this_month' %}true{% else %}false{% endif %}">
+                            This Month
+                        </button>
+                        
+                        <button type="button" class="filter-btn {% if active_preset == 'last_30_days' %}active{% endif %}"
+                                data-preset="last_30_days" aria-pressed="{% if active_preset == 'last_30_days' %}true{% else %}false{% endif %}">
+                            Last 30 Days
+                        </button>
+                        <button type="button" class="filter-btn {% if active_preset == 'last_3_months' %}active{% endif %}"
+                                data-preset="last_3_months" aria-pressed="{% if active_preset == 'last_3_months' %}true{% else %}false{% endif %}">
+                            Last 3 Months
+                        </button>
+                        <button type="button" class="filter-btn {% if active_preset == 'last_6_months' %}active{% endif %}"
+                                data-preset="last_6_months" aria-pressed="{% if active_preset == 'last_6_months' %}true{% else %}false{% endif %}">
+                            Last 6 Months
+                        </button>
+                        <button type="button" class="filter-btn {% if active_preset == 'this_year' %}active{% endif %}"
+                                data-preset="this_year" aria-pressed="{% if active_preset == 'this_year' %}true{% else %}false{% endif %}">
+                            Last 12 Months
+                        </button>
+                    </div>
+
+                    <div class="filter-custom" role="group" aria-label="Custom date range">
+                        <label for="filter-start" class="visually-hidden">Start date</label>
+                        <input type="date" id="filter-start" name="start_date" class="form-input filter-input"
+                               value="{{ filter_start_date }}" max="{{ max_date }}" aria-label="Start date">
+
+                        <span class="filter-separator" aria-hidden="true">to</span>
+
+                        <label for="filter-end" class="visually-hidden">End date</label>
+                        <input type="date" id="filter-end" name="end_date" class="form-input filter-input"
+                               value="{{ filter_end_date }}" max="{{ max_date }}" aria-label="End date">
+
+                        <button type="submit" class="btn-primary filter-submit" {% if active_preset == 'custom' %}style="display: inline-flex;"{% else %}style="display: none;"{% endif %}>Apply</button>
+                    </div>
+                </div>
+            </form>
+
+            {% if filter_error %}
+            <div class="auth-error" role="alert">{{ filter_error }}</div>
+            {% endif %}
         </div>
 
-        <!-- Category Breakdown -->
-        <div class="auth-card profile-card">
-            <h3 class="section-title">Spending by Category</h3>
-            <div class="category-breakdown">
-                {% for cat in categories %}
-                <div class="mock-bar-row">
-                    <span class="mock-cat">{{ cat.name }}</span>
-                    <div class="mock-bar-track">
-                        <div class="mock-bar badge-{{ cat.name_lower }}" style="width: {{ cat.pct }}%"></div>
-                    </div>
-                    <span class="mock-amt">₹{{ cat.amount }}</span>
+        <!-- Bottom Row: Transactions (left) + Category Breakdown (right) -->
+        <div class="profile-bottom-row">
+
+            <!-- Recent Transactions -->
+            <div class="auth-card profile-card transactions-card">
+                <h3 class="section-title">Recent Transactions</h3>
+                <div class="table-wrapper">
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Category</th>
+                                <th class="text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.date }}</td>
+                                <td>{{ tx.description }}</td>
+                                <td><span class="badge badge-{{ tx.category_lower }}">{{ tx.category }}</span></td>
+                                <td class="text-right">₹{{ tx.amount }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center" style="padding: 2rem; color: var(--ink-muted);">No transactions in this period</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                {% endfor %}
             </div>
+
+            <!-- Category Breakdown -->
+            <div class="auth-card profile-card category-card">
+                <h3 class="section-title">Spending by Category</h3>
+                <div class="category-breakdown">
+                    {% for cat in categories %}
+                    <div class="mock-bar-row">
+                        <span class="mock-cat">{{ cat.name }}</span>
+                        <div class="mock-bar-track">
+                            <div class="mock-bar badge-{{ cat.name_lower }}" style="width: {{ cat.pct }}%"></div>
+                        </div>
+                        <span class="mock-amt">{{ cat.pct }}% · ₹{{ cat.amount }}</span>
+                    </div>
+                    {% else %}
+                    <p style="color: var(--ink-muted); text-align: center; padding: 1rem;">No spending data for this period</p>
+                    {% endfor %}
+                </div>
+            </div>
+
         </div>
 
     </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    'use strict';
+
+    // Filter form elements
+    const form = document.getElementById('filter-form');
+    const presetInput = document.getElementById('filter-preset');
+    const presetButtons = document.querySelectorAll('.filter-btn[data-preset]');
+    const startInput = document.getElementById('filter-start');
+    const endInput = document.getElementById('filter-end');
+    const submitBtn = document.querySelector('.filter-submit');
+
+    // Today's date in YYYY-MM-DD format for max attribute
+    const today = new Date();
+    const maxDate = today.toISOString().split('T')[0];
+    startInput.max = maxDate;
+    endInput.max = maxDate;
+
+    // Preset handlers
+    presetButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const preset = this.dataset.preset;
+
+            // Update active state
+            presetButtons.forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
+            this.classList.add('active');
+            this.setAttribute('aria-pressed', 'true');
+
+            if (preset === 'all_time') {
+                // Clear custom inputs and hidden preset
+                startInput.value = '';
+                endInput.value = '';
+                presetInput.value = 'all_time';
+                submitBtn.style.display = 'none';
+                // Submit immediately
+                form.submit();
+            } else if (preset === 'custom') {
+                // Handled by custom inputs
+            } else {
+                // Calculate dates for preset and submit
+                const { start, end } = calculatePresetDates(preset);
+                startInput.value = start;
+                endInput.value = end;
+                presetInput.value = preset;
+                submitBtn.style.display = 'none';
+                form.submit();
+            }
+        });
+    });
+
+    // Custom date inputs - switch to custom mode
+    function onCustomInput() {
+        const hasCustom = startInput.value || endInput.value;
+        if (hasCustom) {
+            // Clear preset buttons
+            presetButtons.forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
+            // Find and activate custom preset button if exists, or just show submit
+            presetInput.value = 'custom';
+            submitBtn.style.display = 'inline-flex';
+        } else {
+            // No custom dates, revert to all time
+            presetInput.value = 'all_time';
+            submitBtn.style.display = 'none';
+            // Find and activate all_time button
+            const allTimeBtn = document.querySelector('.filter-btn[data-preset="all_time"]');
+            if (allTimeBtn) {
+                allTimeBtn.classList.add('active');
+                allTimeBtn.setAttribute('aria-pressed', 'true');
+            }
+        }
+    }
+
+    startInput.addEventListener('change', onCustomInput);
+    endInput.addEventListener('change', onCustomInput);
+
+    // Form submit validation
+    form.addEventListener('submit', function(e) {
+        const start = startInput.value;
+        const end = endInput.value;
+
+        if (start && end && start > end) {
+            e.preventDefault();
+            alert('Start date must be before or equal to end date.');
+            return false;
+        }
+        return true;
+    });
+
+    // Preset date calculations (mirrors server-side logic)
+    function calculatePresetDates(preset) {
+        const today = new Date();
+        let start, end;
+
+        if (preset === 'this_month') {
+            start = new Date(today.getFullYear(), today.getMonth(), 1);
+            end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+        } else if (preset === 'this_year') {
+            start = new Date(today.getFullYear(), 0, 1);
+            end = new Date(today.getFullYear(), 11, 31);
+        } else if (preset === 'last_30_days') {
+            end = new Date(today);
+            start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 29);
+        } else if (preset === 'last_3_months') {
+            end = new Date(today);
+            start = new Date(today.getFullYear(), today.getMonth() - 2, 1);
+        } else if (preset === 'last_6_months') {
+            end = new Date(today);
+            start = new Date(today.getFullYear(), today.getMonth() - 5, 1);
+        }
+
+        return {
+            start: formatDate(start),
+            end: formatDate(end)
+        };
+    }
+
+    function formatDate(d) {
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+})();
+</script>
 {% endblock %}

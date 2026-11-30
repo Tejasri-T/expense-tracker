@@ -30,15 +30,38 @@ def get_user_by_id(user_id):
         conn.close()
 
 
-def get_summary_stats(user_id):
+def _build_date_filter(start_date, end_date):
+    """Build WHERE clause and params for date filtering."""
+    where_parts = []
+    params = []
+    if start_date:
+        where_parts.append("date >= ?")
+        params.append(start_date)
+    if end_date:
+        where_parts.append("date <= ?")
+        params.append(end_date)
+    where_clause = " AND ".join(where_parts) if where_parts else None
+    return where_clause, params
+
+
+def get_summary_stats(user_id, start_date=None, end_date=None):
     """Return dict with total_spent, transaction_count, top_category for a user."""
     conn = get_db()
     try:
+        # Build date filter
+        where_clause, date_params = _build_date_filter(start_date, end_date)
+        user_params = [user_id]
+        if where_clause:
+            user_params.extend(date_params)
+
         # Get total spent and transaction count
+        base_query = "FROM expenses WHERE user_id = ?"
+        if where_clause:
+            base_query += f" AND {where_clause}"
+
         stats = conn.execute(
-            "SELECT COALESCE(SUM(amount), 0) as total_spent, COUNT(*) as transaction_count "
-            "FROM expenses WHERE user_id = ?",
-            (user_id,)
+            f"SELECT COALESCE(SUM(amount), 0) as total_spent, COUNT(*) as transaction_count {base_query}",
+            tuple(user_params)
         ).fetchone()
 
         total_spent = stats["total_spent"] or 0
@@ -46,10 +69,8 @@ def get_summary_stats(user_id):
 
         # Get top category (highest total amount)
         top_category_row = conn.execute(
-            "SELECT category, SUM(amount) as cat_total "
-            "FROM expenses WHERE user_id = ? "
-            "GROUP BY category ORDER BY cat_total DESC LIMIT 1",
-            (user_id,)
+            f"SELECT category, SUM(amount) as cat_total {base_query} GROUP BY category ORDER BY cat_total DESC LIMIT 1",
+            tuple(user_params)
         ).fetchone()
 
         if top_category_row:
@@ -66,15 +87,23 @@ def get_summary_stats(user_id):
         conn.close()
 
 
-def get_recent_transactions(user_id, limit=10):
+def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
     """Return list of dicts with date, description, category, amount for a user."""
     conn = get_db()
     try:
+        # Build date filter
+        where_clause, date_params = _build_date_filter(start_date, end_date)
+        user_params = [user_id]
+        if where_clause:
+            user_params.extend(date_params)
+
+        base_query = "FROM expenses WHERE user_id = ?"
+        if where_clause:
+            base_query += f" AND {where_clause}"
+
         rows = conn.execute(
-            "SELECT date, description, category, amount "
-            "FROM expenses WHERE user_id = ? "
-            "ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit)
+            f"SELECT date, description, category, amount {base_query} ORDER BY date DESC, id DESC LIMIT ?",
+            tuple(user_params + [limit])
         ).fetchall()
 
         transactions = []
@@ -91,15 +120,23 @@ def get_recent_transactions(user_id, limit=10):
         conn.close()
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, start_date=None, end_date=None):
     """Return list of dicts with name, amount, pct for each category (pct sums to 100)."""
     conn = get_db()
     try:
+        # Build date filter
+        where_clause, date_params = _build_date_filter(start_date, end_date)
+        user_params = [user_id]
+        if where_clause:
+            user_params.extend(date_params)
+
+        base_query = "FROM expenses WHERE user_id = ?"
+        if where_clause:
+            base_query += f" AND {where_clause}"
+
         rows = conn.execute(
-            "SELECT category as name, SUM(amount) as amount "
-            "FROM expenses WHERE user_id = ? "
-            "GROUP BY category ORDER BY amount DESC",
-            (user_id,)
+            f"SELECT category as name, SUM(amount) as amount {base_query} GROUP BY category ORDER BY amount DESC",
+            tuple(user_params)
         ).fetchall()
 
         if not rows:

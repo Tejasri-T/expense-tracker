@@ -157,6 +157,68 @@ def logout():
     return redirect(url_for("landing"))
 
 
+import re
+from datetime import date, timedelta, datetime
+
+
+def _validate_date(date_str):
+    """Validate date string in YYYY-MM-DD format and return date object or None."""
+    if not date_str:
+        return None
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_str):
+        return None
+    try:
+        dt = date.fromisoformat(date_str)
+        # Clamp to reasonable bounds (year 2000-2100)
+        if dt.year < 2000 or dt.year > 2100:
+            return None
+        return dt
+    except ValueError:
+        return None
+
+
+def _get_preset_dates(preset):
+    """Calculate start_date and end_date for preset options."""
+    today = date.today()
+    if preset == "this_month":
+        start = today.replace(day=1)
+        # Last day of current month
+        if today.month == 12:
+            end = today.replace(year=today.year + 1, month=1, day=1) - timedelta(days=1)
+        else:
+            end = today.replace(month=today.month + 1, day=1) - timedelta(days=1)
+        return start, end
+    elif preset == "this_year":
+        start = today.replace(month=1, day=1)
+        end = today.replace(month=12, day=31)
+        return start, end
+    elif preset == "last_3_months":
+        end = today
+        # 3 calendar months including current month
+        month = today.month - 2
+        year = today.year
+        if month <= 0:
+            month += 12
+            year -= 1
+        start = today.replace(year=year, month=month, day=1)
+        return start, end
+    elif preset == "last_6_months":
+        end = today
+        # 6 calendar months including current month
+        month = today.month - 5
+        year = today.year
+        if month <= 0:
+            month += 12
+            year -= 1
+        start = today.replace(year=year, month=month, day=1)
+        return start, end
+    elif preset == "last_30_days":
+        end = today
+        start = today - timedelta(days=29)
+        return start, end
+    return None, None
+
+
 @app.route("/profile")
 def profile():
     if not g.user:
@@ -164,14 +226,56 @@ def profile():
 
     user_id = g.user["id"]
 
-    # Fetch all data from database
+    # Get and validate date filter parameters
+    start_date_str = request.args.get("start_date", "").strip()
+    end_date_str = request.args.get("end_date", "").strip()
+    preset = request.args.get("preset", "").strip()
+
+    start_date = None
+    end_date = None
+    active_preset = None
+    filter_error = None
+
+    # Handle preset (calculates dates server-side)
+    if preset in ("this_month", "this_year", "last_3_months", "last_6_months", "last_30_days"):
+        start_date, end_date = _get_preset_dates(preset)
+        active_preset = preset
+    # Handle custom date range
+    elif start_date_str or end_date_str:
+        start_date = _validate_date(start_date_str)
+        end_date = _validate_date(end_date_str)
+
+        if start_date_str and not start_date:
+            filter_error = "Invalid start date format. Use YYYY-MM-DD."
+        elif end_date_str and not end_date:
+            filter_error = "Invalid end date format. Use YYYY-MM-DD."
+        elif start_date and end_date and start_date > end_date:
+            filter_error = "Start date must be before or equal to end date."
+
+        # If validation failed, ignore filter and show all time
+        if filter_error:
+            start_date = None
+            end_date = None
+
+    # Convert to ISO format strings for SQL queries
+    start_date_sql = start_date.isoformat() if start_date else None
+    end_date_sql = end_date.isoformat() if end_date else None
+
+    # Max date for date input validation (today)
+    max_date = date.today().isoformat()
+
+    # Fetch all data from database with date filter
     user_info = get_user_by_id(user_id)
-    summary_stats = get_summary_stats(user_id)
-    transactions = get_recent_transactions(user_id, limit=10)
-    categories = get_category_breakdown(user_id)
+    summary_stats = get_summary_stats(user_id, start_date_sql, end_date_sql)
+    transactions = get_recent_transactions(user_id, limit=10, start_date=start_date_sql, end_date=end_date_sql)
+    categories = get_category_breakdown(user_id, start_date_sql, end_date_sql)
 
     # Format total_spent for display
     total_spent_display = f"{summary_stats['total_spent']:,.2f}"
+
+    # Determine active preset for UI
+    if not active_preset and (start_date or end_date):
+        active_preset = "custom"
 
     return render_template("profile.html",
                            name=user_info["name"],
@@ -181,7 +285,12 @@ def profile():
                            transaction_count=summary_stats["transaction_count"],
                            top_category=summary_stats["top_category"],
                            transactions=transactions,
-                           categories=categories)
+                           categories=categories,
+                           active_preset=active_preset,
+                           filter_start_date=start_date_sql or "",
+                           filter_end_date=end_date_sql or "",
+                           filter_error=filter_error,
+                           max_date=max_date)
 
 
 @app.route("/expenses/add")
