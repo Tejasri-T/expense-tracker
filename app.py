@@ -293,6 +293,13 @@ def profile():
                            max_date=max_date)
 
 
+@app.route("/analytics")
+def analytics():
+    if not g.user:
+        return redirect(url_for("login"))
+    return render_template("analytics.html")
+
+
 @app.route("/expenses/add")
 def add_expense():
     return "Add expense — coming in Step 7"

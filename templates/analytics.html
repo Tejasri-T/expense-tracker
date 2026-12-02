@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block content %}
+<section class="analytics-section">
+    <div class="analytics-inner">
+        <header class="analytics-header">
+            <span class="analytics-badge">Coming Soon</span>
+            <h1 class="analytics-title">Analytics</h1>
+            <p class="analytics-subtitle">
+                We're building powerful insights to help you understand your spending patterns,
+                set budgets, and reach your financial goals faster.
+            </p>
+        </header>
+
+        <div class="analytics-preview">
+            <div class="preview-card">
+                <div class="preview-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 20V10"></path>
+                        <path d="M12 20V4"></path>
+                        <path d="M6 20V16"></path>
+                    </svg>
+                </div>
+                <h3 class="preview-title">Spending Trends</h3>
+                <p class="preview-description">Visualize your expenses over time with interactive charts showing daily, weekly, and monthly patterns.</p>
+            </div>
+
+            <div class="preview-card">
+                <div class="preview-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M12 6v6l4 2"></path>
+                    </svg>
+                </div>
+                <h3 class="preview-title">Category Breakdown</h3>
+                <p class="preview-description">Detailed pie charts and drill-downs showing exactly where your money goes across all categories.</p>
+            </div>
+
+            <div class="preview-card">
+                <div class="preview-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+                    </svg>
+                </div>
+                <h3 class="preview-title">Budget Alerts</h3>
+                <p class="preview-description">Set spending limits per category and get notified when you're approaching or exceeding your budget.</p>
+            </div>
+
+            <div class="preview-card">
+                <div class="preview-icon">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </div>
+                <h3 class="preview-title">Export & Reports</h3>
+                <p class="preview-description">Download CSV exports, generate monthly PDF reports, and sync data with your favorite tools.</p>
+            </div>
+        </div>
+
+        <div class="analytics-cta">
+            <p class="cta-message">Want to help shape the Analytics module?</p>
+            <a href="{{ url_for('profile') }}" class="btn-primary">Back to Profile</a>
+        </div>
+    </div>
+</section>
+{% endblock %}
