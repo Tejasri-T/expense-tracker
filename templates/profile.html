@@ -97,7 +97,10 @@
 
             <!-- Recent Transactions -->
             <div class="auth-card profile-card transactions-card">
-                <h3 class="section-title">Recent Transactions</h3>
+                <div class="section-header">
+                    <h3 class="section-title">Recent Transactions</h3>
+                    <a href="{{ url_for('add_expense') }}" class="btn-primary btn-sm">+ Add Expense</a>
+                </div>
                 <div class="table-wrapper">
                     <table class="transactions-table">
                         <thead>
