@@ -1,6 +1,6 @@
 """Query helpers for Spendly — pure database queries (no Flask imports)."""
 
-from database.db import get_db
+from database.db import get_db, CATEGORIES
 from datetime import datetime
 
 
@@ -163,5 +163,25 @@ def get_category_breakdown(user_id, start_date=None, end_date=None):
             breakdown[0]["pct"] += diff
 
         return breakdown
+    finally:
+        conn.close()
+
+
+def insert_expense(user_id, amount, category, date, description=None):
+    """Insert a new expense row into the expenses table and return its id."""
+    if category not in CATEGORIES:
+        raise ValueError(f"Invalid category: {category}")
+
+    if isinstance(description, str):
+        description = description.strip() or None
+
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) VALUES (?, ?, ?, ?, ?)",
+            (user_id, float(amount), category, date, description),
+        )
+        conn.commit()
+        return cursor.lastrowid
     finally:
         conn.close()
