@@ -228,3 +228,17 @@ def insert_expense(user_id, amount, category, date, description=None):
         return cursor.lastrowid
     finally:
         conn.close()
+
+
+def delete_expense(expense_id, user_id):
+    """Delete an expense row scoped to user_id for ownership safety. Returns rows affected."""
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "DELETE FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id)
+        )
+        conn.commit()
+        return cursor.rowcount
+    finally:
+        conn.close()
