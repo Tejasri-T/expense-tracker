@@ -88,7 +88,7 @@ def get_summary_stats(user_id, start_date=None, end_date=None):
 
 
 def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
-    """Return list of dicts with date, description, category, amount for a user."""
+    """Return list of dicts with id, date, description, category, amount for a user."""
     conn = get_db()
     try:
         # Build date filter
@@ -102,13 +102,14 @@ def get_recent_transactions(user_id, limit=10, start_date=None, end_date=None):
             base_query += f" AND {where_clause}"
 
         rows = conn.execute(
-            f"SELECT date, description, category, amount {base_query} ORDER BY date DESC, id DESC LIMIT ?",
+            f"SELECT id, date, description, category, amount {base_query} ORDER BY date DESC, id DESC LIMIT ?",
             tuple(user_params + [limit])
         ).fetchall()
 
         transactions = []
         for row in rows:
             transactions.append({
+                "id": row["id"],
                 "date": row["date"],
                 "description": row["description"] or "",
                 "category": row["category"],
@@ -163,6 +164,48 @@ def get_category_breakdown(user_id, start_date=None, end_date=None):
             breakdown[0]["pct"] += diff
 
         return breakdown
+    finally:
+        conn.close()
+
+
+def get_expense_by_id(expense_id, user_id):
+    """Return a single expense dict if it belongs to the given user, else None."""
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id, user_id, amount, category, date, description FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id)
+        ).fetchone()
+        if not row:
+            return None
+        return {
+            "id": row["id"],
+            "user_id": row["user_id"],
+            "amount": row["amount"],
+            "category": row["category"],
+            "date": row["date"],
+            "description": row["description"]
+        }
+    finally:
+        conn.close()
+
+
+def update_expense(expense_id, user_id, amount, category, date, description=None):
+    """Update an expense row scoped to user_id for ownership safety. Returns rows affected."""
+    if category not in CATEGORIES:
+        raise ValueError(f"Invalid category: {category}")
+
+    if isinstance(description, str):
+        description = description.strip() or None
+
+    conn = get_db()
+    try:
+        cursor = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? WHERE id = ? AND user_id = ?",
+            (float(amount), category, date, description, expense_id, user_id)
+        )
+        conn.commit()
+        return cursor.rowcount
     finally:
         conn.close()
 

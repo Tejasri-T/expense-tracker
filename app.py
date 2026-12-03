@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, g
+from flask import Flask, render_template, request, redirect, url_for, session, g, abort
 from database.db import init_db, seed_db, get_db, CATEGORIES
 from database.queries import (
     get_user_by_id,
@@ -6,6 +6,8 @@ from database.queries import (
     get_recent_transactions,
     get_category_breakdown,
     insert_expense,
+    get_expense_by_id,
+    update_expense,
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
@@ -387,9 +389,88 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    if not g.user:
+        return redirect(url_for("login"))
+
+    # Get the expense, ensuring ownership
+    expense = get_expense_by_id(id, g.user["id"])
+    if not expense:
+        abort(404)
+
+    if request.method == "GET":
+        return render_template("edit_expense.html", expense=expense, categories=CATEGORIES)
+
+    # POST handling
+    amount_raw = request.form.get("amount", "").strip()
+    category = request.form.get("category", "").strip()
+    date_raw = request.form.get("date", "").strip()
+    description_raw = request.form.get("description", "").strip()
+
+    error = None
+    amount = None
+
+    # Validate amount
+    if not amount_raw:
+        error = "Amount is required"
+    else:
+        try:
+            amount = float(amount_raw)
+            if amount <= 0:
+                error = "Amount must be greater than 0"
+        except ValueError:
+            error = "Amount must be a valid number"
+
+    # Validate category
+    if not error:
+        if not category:
+            error = "Category is required"
+        elif category not in CATEGORIES:
+            error = "Invalid category selected"
+
+    # Validate date - use _validate_date helper for bounds checking
+    if not error:
+        if not date_raw:
+            error = "Date is required"
+        else:
+            parsed_date = _validate_date(date_raw)
+            if not parsed_date:
+                error = "Invalid date. Use YYYY-MM-DD between 2000 and 2100."
+
+    # Validate description length
+    if not error:
+        if len(description_raw) > 200:
+            error = "Description must be 200 characters or less"
+
+    if error:
+        return render_template(
+            "edit_expense.html",
+            error=error,
+            expense=expense,
+            categories=CATEGORIES,
+            amount=amount_raw,
+            category=category,
+            date=date_raw,
+            description=description_raw,
+        )
+
+    description = description_raw if description_raw else None
+    try:
+        update_expense(id, g.user["id"], amount, category, date_raw, description)
+    except ValueError as e:
+        return render_template(
+            "edit_expense.html",
+            error=str(e),
+            expense=expense,
+            categories=CATEGORIES,
+            amount=amount_raw,
+            category=category,
+            date=date_raw,
+            description=description_raw,
+        )
+
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")
